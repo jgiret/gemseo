@@ -27,7 +27,25 @@ from numpy import int32
 from numpy import int64
 from numpy import ndarray
 from numpy import uint8
-from xxhash import xxh3_64_hexdigest
+
+try:
+    # xxhash is an optional perf nicety; on platforms without a pre-built
+    # wheel (e.g. WebAssembly / Pyodide) we fall back to stdlib blake2b.
+    from xxhash import xxh3_64_hexdigest
+except ImportError:
+    from hashlib import blake2b
+
+    def xxh3_64_hexdigest(data: object) -> str:  # type: ignore[no-redef]
+        """Return a 64-bit hex digest using ``hashlib.blake2b``.
+
+        This stdlib fallback matches the digest length (16 hex chars) of
+        ``xxhash.xxh3_64_hexdigest`` so that surrounding ``int(..., 16)``
+        conversions keep working.
+        """
+        if isinstance(data, ndarray):
+            data = data.tobytes()
+        return blake2b(data, digest_size=8).hexdigest()
+
 
 from gemseo.utils.platform import PLATFORM_IS_WINDOWS
 

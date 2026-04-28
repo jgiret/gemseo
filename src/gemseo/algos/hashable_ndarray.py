@@ -22,7 +22,8 @@ from typing import Any
 from numpy import array as np_array
 from numpy import array_equal
 from numpy import uint8
-from xxhash import xxh3_64_hexdigest
+
+from gemseo.caches.utils import xxh3_64_hexdigest
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
