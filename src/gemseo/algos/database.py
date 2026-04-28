@@ -850,6 +850,55 @@ class Database(Mapping):
             self, file_path, hdf_node_path=hdf_node_path
         )
 
+    def to_pickle(
+        self,
+        file_path: str | Path = "optimization_history.pkl",
+    ) -> None:
+        """Export the database to a pickle file.
+
+        A pickle is a portable, dependency-free alternative to HDF5; useful
+        when ``h5py`` is unavailable (e.g. on Pyodide / WebAssembly).
+
+        Args:
+            file_path: The path of the pickle file.
+        """
+        import pickle
+        from pathlib import Path as _Path
+
+        payload = {
+            "name": self.name,
+            "input_space": self.__input_space,
+            "entries": [
+                (x.wrapped_array, dict(outputs)) for x, outputs in self.items()
+            ],
+        }
+        _Path(file_path).write_bytes(pickle.dumps(payload))
+
+    @classmethod
+    def from_pickle(
+        cls,
+        file_path: str | Path = "optimization_history.pkl",
+    ) -> Database:
+        """Create a database from a pickle file written by :meth:`to_pickle`.
+
+        Args:
+            file_path: The path of the pickle file.
+
+        Returns:
+            The database defined in the file.
+        """
+        import pickle
+        from pathlib import Path as _Path
+
+        payload = pickle.loads(_Path(file_path).read_bytes())
+        database = cls(
+            name=payload.get("name", ""),
+            input_space=payload.get("input_space"),
+        )
+        for x_array, outputs in payload.get("entries", ()):
+            database.store(x_array, outputs)
+        return database
+
     def get_history_array(
         self,
         function_names: Iterable[str] = (),

@@ -2093,6 +2093,63 @@ class DesignSpace:
         for name, val in self.__current_value.items():
             self.__current_value[name] = array(val, dtype=complex128)
 
+    def to_json(self, file_path: str | Path, indent: int = 2) -> None:
+        """Export the design space to a JSON file.
+
+        JSON is a portable, dependency-free alternative to HDF5; useful when
+        ``h5py`` is unavailable (e.g. on Pyodide / WebAssembly).
+
+        Args:
+            file_path: The path to the file to export the design space.
+            indent: The indentation level for the JSON output.
+        """
+        import json
+
+        payload: dict[str, Any] = {
+            "name": self.name,
+            "variables": {},
+        }
+        for name, variable in self._variables.items():
+            entry: dict[str, Any] = {
+                "size": int(variable.size),
+                "type": str(variable.type),
+                "lower_bound": array(variable.lower_bound).tolist(),
+                "upper_bound": array(variable.upper_bound).tolist(),
+            }
+            value = self.__current_value.get(name)
+            if value is not None:
+                entry["value"] = self.__to_real(value).tolist()
+            payload["variables"][name] = entry
+
+        Path(file_path).write_text(json.dumps(payload, indent=indent))
+
+    @classmethod
+    def from_json(cls, file_path: str | Path) -> DesignSpace:
+        """Create a design space from a JSON file written by :meth:`to_json`.
+
+        Args:
+            file_path: The path to the JSON file.
+
+        Returns:
+            The design space defined in the file.
+        """
+        import json
+
+        payload = json.loads(Path(file_path).read_text())
+        design_space = cls(name=payload.get("name", ""))
+        for name, entry in payload["variables"].items():
+            value = entry.get("value")
+            design_space.add_variable(
+                name,
+                size=entry["size"],
+                type_=entry["type"],
+                lower_bound=array(entry["lower_bound"]),
+                upper_bound=array(entry["upper_bound"]),
+                value=array(value) if value is not None else None,
+            )
+        design_space.check()
+        return design_space
+
     @classmethod
     def from_file(
         cls,
@@ -2118,6 +2175,8 @@ class DesignSpace:
         Returns:
             The design space defined in the file.
         """
+        if Path(file_path).suffix == ".json":
+            return cls.from_json(file_path)
         if is_hdf5_file(file_path):
             return cls.from_hdf(file_path, hdf_node_path)
         return cls.from_csv(file_path, header=header, delimiter=delimiter)
@@ -2141,7 +2200,9 @@ class DesignSpace:
                 If empty, export all fields.
         """
         file_path = Path(file_path)
-        if file_path.suffix.startswith((".hdf", ".h5")):
+        if file_path.suffix == ".json":
+            self.to_json(file_path)
+        elif file_path.suffix.startswith((".hdf", ".h5")):
             self.to_hdf(file_path, append=append)
         else:
             self.to_csv(file_path, delimiter=delimiter, fields=fields)
