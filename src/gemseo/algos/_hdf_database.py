@@ -28,7 +28,10 @@ from enum import auto
 from typing import TYPE_CHECKING
 from typing import Any
 
-import h5py
+try:
+    import h5py
+except ImportError:
+    h5py = None  # type: ignore[assignment]
 from numpy import array
 from numpy import array_equal
 from numpy import asarray
@@ -38,6 +41,7 @@ from numpy import ndarray
 from numpy import str_
 from strenum import LowercaseStrEnum
 
+from gemseo.utils.hdf5 import _require_h5py
 from gemseo.utils.hdf5 import get_hdf5_group
 
 if TYPE_CHECKING:
@@ -509,6 +513,7 @@ class HDFDatabase:
                 the database should be exported.
                 If empty, the root node is considered.
         """
+        _require_h5py()
         with h5py.File(file_path, "a" if append else "w") as h5file:
             if hdf_node_path:
                 h5file = h5file.require_group(hdf_node_path)
@@ -582,6 +587,7 @@ class HDFDatabase:
                 the database should be exported.
                 If empty, the root node is considered.
         """
+        _require_h5py()
         with h5py.File(file_path) as h5file:
             h5file = get_hdf5_group(h5file, hdf_node_path)
 

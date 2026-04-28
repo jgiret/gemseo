@@ -83,7 +83,10 @@ from typing import Final
 from typing import Literal
 from typing import overload
 
-import h5py
+try:
+    import h5py
+except ImportError:
+    h5py = None  # type: ignore[assignment]
 from numpy import atleast_1d
 from numpy import bytes_
 from numpy import eye as np_eye
@@ -113,6 +116,7 @@ from gemseo.datasets.io_dataset import IODataset
 from gemseo.datasets.optimization_dataset import OptimizationDataset
 from gemseo.datasets.optimization_metadata import OptimizationMetadata
 from gemseo.typing import RealArray
+from gemseo.utils.hdf5 import _require_h5py
 from gemseo.utils.hdf5 import convert_h5_group_to_dict
 from gemseo.utils.hdf5 import get_hdf5_group
 from gemseo.utils.hdf5 import store_attr_h5data
@@ -686,6 +690,7 @@ class OptimizationProblem(EvaluationProblem):
         append: bool = False,
         hdf_node_path: str = "",
     ) -> None:
+        _require_h5py()
         super().to_hdf(file_path, append=append, hdf_node_path=hdf_node_path)
         with h5py.File(file_path, mode="a") as h5file:
             if hdf_node_path:
@@ -744,6 +749,7 @@ class OptimizationProblem(EvaluationProblem):
         Returns:
             The read optimization problem.
         """
+        _require_h5py()
         msg = "Importing the optimization problem from the file %s"
         if hdf_node_path:
             msg += " at node %s"

@@ -61,7 +61,10 @@ from typing import Final
 from typing import Literal
 from typing import overload
 
-import h5py
+try:
+    import h5py
+except ImportError:
+    h5py = None  # type: ignore[assignment]
 from numpy import abs as np_abs
 from numpy import array
 from numpy import array_equal
@@ -98,7 +101,9 @@ from gemseo.algos.optimization_result import OptimizationResult
 from gemseo.utils._numpy import convert_array_type
 from gemseo.utils.compatibility.scipy import sparse_classes
 from gemseo.utils.data_conversion import split_array_to_dict_of_arrays
+from gemseo.utils.hdf5 import _require_h5py
 from gemseo.utils.hdf5 import get_hdf5_group
+from gemseo.utils.hdf5 import is_hdf5_file
 from gemseo.utils.repr_html import REPR_HTML_WRAPPER
 from gemseo.utils.string_tools import _format_value_in_pretty_table_16
 from gemseo.utils.string_tools import convert_strings_to_iterable
@@ -1962,6 +1967,7 @@ class DesignSpace:
                 the design space should be exported.
                 If empty, the root node is considered.
         """
+        _require_h5py()
         mode = "a" if append else "w"
 
         with h5py.File(file_path, mode) as h5file:
@@ -2016,6 +2022,7 @@ class DesignSpace:
         Returns:
             The design space defined in the file.
         """
+        _require_h5py()
         design_space = cls()
         with h5py.File(file_path) as h5file:
             h5file = get_hdf5_group(h5file, hdf_node_path)
@@ -2111,7 +2118,7 @@ class DesignSpace:
         Returns:
             The design space defined in the file.
         """
-        if h5py.is_hdf5(file_path):
+        if is_hdf5_file(file_path):
             return cls.from_hdf(file_path, hdf_node_path)
         return cls.from_csv(file_path, header=header, delimiter=delimiter)
 

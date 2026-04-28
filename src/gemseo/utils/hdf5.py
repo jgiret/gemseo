@@ -22,7 +22,18 @@ from functools import reduce
 from typing import TYPE_CHECKING
 from typing import Any
 
-import h5py
+try:
+    # h5py is an optional dependency (the HDF5 C library is unavailable
+    # on some platforms, e.g. WebAssembly / Pyodide).
+    import h5py
+except ImportError:
+    H5PY_IS_MISSING = True
+    h5py = None  # type: ignore[assignment]
+else:
+    H5PY_IS_MISSING = False
+
+import pathlib
+
 from numpy import array
 from numpy import bytes_
 from numpy import issubdtype
@@ -32,10 +43,47 @@ from numpy import object_
 
 if TYPE_CHECKING:
     from numbers import Number
+    from os import PathLike
 
     from h5py import Group
 
     from gemseo.typing import RealArray
+
+
+H5PY_MISSING_MSG = (
+    "h5py is required for HDF5 file support but is not installed "
+    "(this is expected on Pyodide / WebAssembly). "
+    "Install it with `pip install gemseo[hdf5]`."
+)
+
+
+def _require_h5py() -> None:
+    """Raise ``ImportError`` with a clear message if h5py is unavailable."""
+    if H5PY_IS_MISSING:
+        raise ImportError(H5PY_MISSING_MSG)
+
+
+_HDF5_SIGNATURE = b"\x89HDF\r\n\x1a\n"
+
+
+def is_hdf5_file(file_path: str | PathLike) -> bool:
+    """Return whether ``file_path`` points to an HDF5 file.
+
+    Falls back to a magic-byte sniff when h5py is not installed.
+
+    Args:
+        file_path: The path to the file.
+
+    Returns:
+        ``True`` if the file exists and starts with the HDF5 signature.
+    """
+    if not H5PY_IS_MISSING:
+        return h5py.is_hdf5(str(file_path))
+    try:
+        with pathlib.Path(file_path).open("rb") as f:
+            return f.read(8) == _HDF5_SIGNATURE
+    except OSError:
+        return False
 
 
 def store_h5data(
@@ -78,6 +126,7 @@ def store_attr_h5data(obj: Any, group: Group) -> None:
         obj: The object to store
         group: The hdf5 group.
     """
+    _require_h5py()
     from gemseo.algos.design_space import DesignSpace
 
     data = obj if isinstance(obj, Mapping) else obj.to_dict()
