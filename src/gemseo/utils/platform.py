@@ -22,7 +22,15 @@
 from __future__ import annotations
 
 import platform
+import sys
 from typing import Final
 
 PLATFORM_IS_WINDOWS: Final[bool] = platform.platform().startswith("Windows")
 PLATFORM_IS_LINUX: Final[bool] = platform.platform().startswith("Linux ")
+IS_PYODIDE: Final[bool] = sys.platform == "emscripten"
+"""Whether the current interpreter is running under Pyodide / WebAssembly.
+
+When ``True``, multiprocessing primitives that rely on shared memory or
+process spawning are unavailable; gemseo falls back to in-process
+threading-safe equivalents.
+"""

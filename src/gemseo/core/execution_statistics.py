@@ -16,7 +16,6 @@
 
 from __future__ import annotations
 
-from multiprocessing import Value
 from timeit import default_timer
 from typing import TYPE_CHECKING
 from typing import ClassVar
@@ -26,6 +25,7 @@ from docstring_inheritance import GoogleDocstringInheritanceMeta
 from gemseo.core.serializable import Serializable
 from gemseo.utils.constants import _ENABLE_DISCIPLINE_STATISTICS
 from gemseo.utils.multiprocessing.manager import get_multi_processing_manager
+from gemseo.utils.multiprocessing.manager import make_value
 from gemseo.utils.timer import Timer
 
 if TYPE_CHECKING:
@@ -273,6 +273,6 @@ class ExecutionStatistics(Serializable, metaclass=_Meta):
         self.__n_linearizations.value = value
 
     def _init_shared_memory_attrs_before(self) -> None:
-        self.__duration = Value("d", 0.0)
-        self.__n_executions = Value("i", 0)
-        self.__n_linearizations = Value("i", 0)
+        self.__duration = make_value("d", 0.0)
+        self.__n_executions = make_value("i", 0)
+        self.__n_linearizations = make_value("i", 0)

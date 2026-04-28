@@ -17,13 +17,18 @@
 from __future__ import annotations
 
 from datetime import datetime
-from multiprocessing import Lock
-from multiprocessing import Value
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from strenum import StrEnum
 
 from gemseo.core.serializable import Serializable
+from gemseo.utils.multiprocessing.manager import make_lock
+from gemseo.utils.multiprocessing.manager import make_value
+
+if TYPE_CHECKING:
+    from multiprocessing.sharedctypes import Synchronized as Value
+    from multiprocessing.synchronize import Lock
 
 
 class BaseNameGenerator(Serializable):
@@ -74,8 +79,8 @@ class BaseNameGenerator(Serializable):
 
     def _init_shared_memory_attrs_after(self) -> None:
         if self.__naming == self.Naming.NUMBERED:
-            self.__lock = Lock()
-            self.__counter = Value("i", self._get_initial_counter())
+            self.__lock = make_lock()
+            self.__counter = make_value("i", self._get_initial_counter())
         else:
             self.__counter = 0
 

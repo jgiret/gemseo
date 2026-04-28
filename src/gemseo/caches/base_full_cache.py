@@ -18,7 +18,6 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from itertools import chain
-from multiprocessing import Value
 from multiprocessing import parent_process
 from typing import TYPE_CHECKING
 from typing import ClassVar
@@ -38,6 +37,7 @@ from gemseo.utils.data_conversion import flatten_nested_bilevel_dict
 from gemseo.utils.ggobi_export import save_data_arrays_to_xml
 from gemseo.utils.locks import synchronized
 from gemseo.utils.multiprocessing.manager import get_multi_processing_manager
+from gemseo.utils.multiprocessing.manager import make_value
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -97,8 +97,8 @@ class BaseFullCache(BaseCache):
         self.__hashes_lock = get_multi_processing_manager().RLock()
         self._lock = get_multi_processing_manager().RLock()
         self._hashes_to_indices = get_multi_processing_manager().dict()
-        self._max_index = cast("Synchronized[int]", Value("i", 0))
-        self._last_accessed_index = cast("Synchronized[int]", Value("i", 0))
+        self._max_index = cast("Synchronized[int]", make_value("i", 0))
+        self._last_accessed_index = cast("Synchronized[int]", make_value("i", 0))
 
     def __ensure_input_data_exists(
         self,
@@ -505,5 +505,5 @@ class BaseFullCache(BaseCache):
         max_index = state.pop("_max_index")
         last_accessed_index = state.pop("_last_accessed_index")
         self.__dict__.update(state)
-        self._max_index = Value("i", max_index)
-        self._last_accessed_index = Value("i", last_accessed_index)
+        self._max_index = make_value("i", max_index)
+        self._last_accessed_index = make_value("i", last_accessed_index)

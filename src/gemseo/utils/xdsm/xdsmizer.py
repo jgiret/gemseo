@@ -36,7 +36,6 @@ from __future__ import annotations
 
 import logging
 from json import dumps
-from multiprocessing import RLock
 from pathlib import Path
 from tempfile import mkdtemp
 from typing import TYPE_CHECKING
@@ -60,6 +59,7 @@ from gemseo.mda.base import BaseMDA
 from gemseo.scenarios.evaluation import EvaluationScenario
 from gemseo.scenarios.mdo import MDOScenario
 from gemseo.utils.locks import synchronized
+from gemseo.utils.multiprocessing.manager import make_rlock
 from gemseo.utils.show_utils import generate_xdsm_html
 from gemseo.utils.xdsm.xdsm import XDSM
 from gemseo.utils.xdsm.xdsm_to_pdf import xdsm_data_to_pdf
@@ -134,7 +134,7 @@ class XDSMizer:
         self.scenario = scenario
         self.level = level
         self.hashref = hashref
-        self._lock = RLock()
+        self._lock = make_rlock()
         self._monitor = None
         self.directory_path = ".."
         self.json_file_name = "xdsm.json"

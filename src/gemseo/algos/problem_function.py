@@ -16,7 +16,6 @@
 
 from __future__ import annotations
 
-from multiprocessing import Value
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import ClassVar
@@ -32,10 +31,12 @@ from gemseo.core.functions.array_function import ArrayFunction
 from gemseo.core.serializable import Serializable
 from gemseo.utils.constants import _ENABLE_FUNCTION_STATISTICS
 from gemseo.utils.derivatives.factory import GradientApproximatorFactory
+from gemseo.utils.multiprocessing.manager import make_value
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from collections.abc import Iterable
+    from multiprocessing.sharedctypes import Synchronized as Value
 
     from gemseo.algos.design_space import DesignSpace
     from gemseo.algos.evaluation_counter import EvaluationCounter
@@ -479,4 +480,4 @@ class ProblemFunction(ArrayFunction, Serializable):
 
     def _init_shared_memory_attrs_before(self) -> None:
         """Initialize the shared attributes in multiprocessing."""
-        self._n_calls = Value("i", 0)
+        self._n_calls = make_value("i", 0)

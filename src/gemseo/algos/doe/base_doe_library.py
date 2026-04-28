@@ -25,7 +25,6 @@ import logging
 from abc import abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
-from multiprocessing import RLock
 from multiprocessing import parent_process
 from typing import TYPE_CHECKING
 from typing import Any
@@ -49,11 +48,14 @@ from gemseo.core.parallel_execution.callable_parallel_execution import (
 )
 from gemseo.core.serializable import Serializable
 from gemseo.utils.locks import synchronized
+from gemseo.utils.multiprocessing.manager import make_rlock
 from gemseo.utils.pydantic import create_model
 from gemseo.utils.seeder import Seeder
 from gemseo.utils.string_tools import pretty_str
 
 if TYPE_CHECKING:
+    from multiprocessing.synchronize import RLock as RLockType
+
     from gemseo.algos.evaluation_problem import EvaluationProblem
     from gemseo.core.functions.array_function import ArrayFunction
     from gemseo.typing import RealArray
@@ -103,7 +105,7 @@ class BaseDOELibrary(BaseDriverLibrary[T], Serializable):
     use [samples][gemseo.algos.doe.base_doe_library.BaseDOELibrary.samples].
     """
 
-    _lock: RLock
+    _lock: RLockType
     """The lock protecting database storage in multiprocessing."""
 
     _seeder: Seeder
@@ -127,10 +129,10 @@ class BaseDOELibrary(BaseDriverLibrary[T], Serializable):
         self._seeder = Seeder()
         self.__output_functions = []
         self.__jacobian_functions = []
-        self._lock = RLock()
+        self._lock = make_rlock()
 
     def _init_shared_memory_attrs_after(self) -> None:
-        self._lock = RLock()
+        self._lock = make_rlock()
 
     @property
     def seed(self) -> int:

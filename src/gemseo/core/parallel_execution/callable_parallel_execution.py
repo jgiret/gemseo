@@ -41,6 +41,7 @@ from strenum import StrEnum
 
 from gemseo.utils.constants import N_CPUS
 from gemseo.utils.multiprocessing.manager import get_multi_processing_manager
+from gemseo.utils.platform import IS_PYODIDE
 from gemseo.utils.platform import PLATFORM_IS_LINUX
 from gemseo.utils.platform import PLATFORM_IS_WINDOWS
 
@@ -53,6 +54,8 @@ if TYPE_CHECKING:
     from multiprocessing.managers import ListProxy
 
 LOGGER = logging.getLogger(__name__)
+
+_PYODIDE_FALLBACK_WARNED = False
 
 
 CallbackType = Callable[[int, Any], None]
@@ -257,6 +260,16 @@ class CallableParallelExecution(
             necessary to protect its execution with an `if __name__ == '__main__':`
             statement when working on Windows.
         """
+        if IS_PYODIDE and not self.use_threading:
+            global _PYODIDE_FALLBACK_WARNED
+            if not _PYODIDE_FALLBACK_WARNED:
+                LOGGER.warning(
+                    "Multiprocessing is not available on Pyodide / WebAssembly; "
+                    "falling back to threading-based execution."
+                )
+                _PYODIDE_FALLBACK_WARNED = True
+            self.use_threading = True
+
         n_tasks = len(inputs)
 
         tasks: list[int] | ListProxy[int] = list(range(n_tasks))[::-1]
