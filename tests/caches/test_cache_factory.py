@@ -20,10 +20,14 @@
 from __future__ import annotations
 
 from gemseo.caches.factory import CacheFactory
+from gemseo.utils.hdf5 import H5PY_IS_MISSING
 
 
 def test_cache_factory() -> None:
     factory = CacheFactory()
     assert factory.is_available("SimpleCache")
-    assert factory.is_available("HDF5Cache")
     assert factory.is_available("MemoryFullCache")
+    # HDF5Cache is only registered when h5py is installed; on platforms
+    # without it (notably Pyodide / WebAssembly), the factory drops it
+    # silently — see docs/software/wasm.md.
+    assert factory.is_available("HDF5Cache") is not H5PY_IS_MISSING

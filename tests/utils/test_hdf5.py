@@ -18,19 +18,26 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import h5py
 import pytest
 from numpy import array
 
 from gemseo.algos.design_space import DesignSpace
 from gemseo.algos.optimization_problem import OptimizationProblem
 from gemseo.utils import hdf5 as hdf5_module
+from gemseo.utils.hdf5 import H5PY_IS_MISSING
 from gemseo.utils.hdf5 import H5PY_MISSING_MSG
 from gemseo.utils.hdf5 import _require_h5py
 from gemseo.utils.hdf5 import is_hdf5_file
 
+if not H5PY_IS_MISSING:
+    import h5py
+
 if TYPE_CHECKING:
     from pathlib import Path
+
+needs_h5py = pytest.mark.skipif(
+    H5PY_IS_MISSING, reason="h5py is required for this test"
+)
 
 
 def _simulate_missing_h5py(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -39,6 +46,7 @@ def _simulate_missing_h5py(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(hdf5_module, "h5py", None)
 
 
+@needs_h5py
 def test_require_h5py_passes_when_installed() -> None:
     """When h5py is installed, ``_require_h5py`` does not raise."""
     _require_h5py()
@@ -58,6 +66,7 @@ def test_h5py_missing_msg_mentions_extras() -> None:
     assert "pip install gemseo[hdf5]" in H5PY_MISSING_MSG
 
 
+@needs_h5py
 def test_is_hdf5_file_real(tmp_path: Path) -> None:
     """``is_hdf5_file`` returns True for a valid HDF5 file."""
     file_path = tmp_path / "real.h5"
@@ -78,6 +87,7 @@ def test_is_hdf5_file_missing(tmp_path: Path) -> None:
     assert is_hdf5_file(tmp_path / "does_not_exist.h5") is False
 
 
+@needs_h5py
 def test_is_hdf5_file_magic_byte_fallback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -107,6 +117,7 @@ def test_design_space_to_hdf_without_h5py(
         design_space.to_hdf(tmp_path / "ds.h5")
 
 
+@needs_h5py
 def test_design_space_from_hdf_without_h5py(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

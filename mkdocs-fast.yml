@@ -56,6 +56,7 @@ plugins:
 nav:
   - Getting started:
       - Installation: software/installation.md
+      - Running in the browser (WebAssembly): software/wasm.md
       - Tutorials:
           - GEMSEO in 10 minutes: generated/examples/tutorials/basic/plot_gemseo_in_10_minutes.md
           - Tutorial - Your first discipline: generated/examples/tutorials/basic/plot_tutorial_first_discipline.md

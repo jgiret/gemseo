@@ -2,3 +2,45 @@ include:
   - component: gitlab.com/gemseo/dev/ci/pipeline@1.0.0
     inputs:
       test_tags: "saas-linux-medium-amd64 windows-server-2019"
+
+# Verify the no-extras code path used by the WebAssembly / Pyodide build (see
+# docs/software/wasm.md). Runs on every MR alongside the standard test matrix.
+test:no-extras:
+  stage: test
+  image: python:3.10-slim
+  tags:
+    - saas-linux-medium-amd64
+  script:
+    - pip install --upgrade pip uv tox tox-uv
+    - tox -e no-extras
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_COMMIT_BRANCH == "master"
+
+# Smoke-test that GEMSEO actually imports under Pyodide and that a minimal
+# scenario can be built and run. Requires a Pyodide-capable runner; the
+# `pyodide` CLI is provided by the `pyodide-build` Python package. This job
+# is allowed to fail until the GEMSEO Pyodide wheel is published — flip
+# `allow_failure: false` once the upstream wheel is stable.
+test:pyodide:
+  stage: test
+  image: python:3.12-slim
+  tags:
+    - saas-linux-medium-amd64
+  script:
+    - pip install --upgrade pip pyodide-build
+    - pip install ".[]"  # core install only; sanity check
+    - pyodide venv .venv-pyodide
+    - .venv-pyodide/bin/pip install --pre numpy scipy pandas matplotlib pydantic networkx jinja2
+    - .venv-pyodide/bin/pip install -e .
+    - >
+      .venv-pyodide/bin/pytest
+      tests/utils/test_hdf5.py
+      tests/utils/test_multiprocessing_manager.py
+      tests/utils/test_persistence_sidecars.py
+      tests/caches/test_simple_cache.py
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == "develop"
