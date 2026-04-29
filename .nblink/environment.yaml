@@ -1,0 +1,37 @@
+name: default-environment
+channels:
+  - https://prefix.dev/emscripten-forge-4x
+  - https://prefix.dev/conda-forge
+dependencies:
+  # A Jupyter kernel for Python
+  - xeus-python
+  - docstring-inheritance
+  - python-fastjsonschema
+  - genson
+  - h5py
+  - jinja2
+  - matplotlib
+  - minisom
+  - networkx
+  - numpy
+  - packaging
+  - pandas
+  - prettytable
+  - pyxdsm
+  - pydantic
+  - pydantic-settings
+  - requests
+  - scipy
+  - strenum
+  - tqdm
+  - typing-extensions
+  - xdsmjs
+  - xxhash
+  - nlopt
+  - openpyxl
+  - pillow
+  - plotly
+  - pyDOE3
+  - scikit-learn
+  - spgl1
+  - sympy
